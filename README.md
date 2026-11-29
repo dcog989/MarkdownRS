@@ -119,18 +119,21 @@ Math renders using standard [KaTeX](https://katex.org/) notation.
 
 ### Build & Run
 
-Install dependencies: `bun install`
+Install dependencies: `just init`
 
 ```sh
-just               # Verify the repo: frontend and Rust checks, the same set CI runs.
-just bundle        # Build distributable bundles (.deb, .rpm, .AppImage, NSIS)
-just check         # Full check: tests, Svelte types, Biome lint, and cargo clippy
-just clean         # Remove build artifacts, target, and node_modules
-just dev           # Start dev server / HMR
-just format        # Apply all fixes, then run the full check
-just install       # build and install
-just package       # build and pack
-just update        # Update packages + crates
+just               # Verify the repo: lint, format check, types, tests, build and workflows
+just build         # Release binary, without installers
+just check         # Full local check: lint, format, types, tests, build, workflow lint
+just clean         # Remove build artifacts and node_modules
+just doctor        # Report which tools the recipes need are missing
+just format        # Rewrite frontend and Rust formatting
+just install       # Build the Arch package and install it
+just pack          # Build the Arch package
+just package       # Build installers (.deb, .rpm, .AppImage, NSIS)
+just run           # Start the app with hot reload
+just test          # Run the frontend and Rust test suites
+just update        # Update packages and crates
 
 just website       # Start website dev server (HMR) @ http://localhost:5173/
 ```

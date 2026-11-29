@@ -2,32 +2,38 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
 
-env:
-  CARGO_TERM_COLOR: always
-
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify:
+    name: Verify tag
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: read
-      actions: read
+      contents: read # checkout and git commands need it
+      actions: read # gh run list/watch needs it
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Tag is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: CHANGELOG.md is committed
+        run: |
+          if ! git cat-file -e "${GITHUB_REF_NAME}:CHANGELOG.md"; then
+            echo "CHANGELOG.md is missing at ${GITHUB_REF_NAME}: run 'cog bump' before tagging" >&2
+            exit 1
+          fi
 
       # sync_version.sh is idempotent: any diff means a manifest disagrees with the tag.
       - name: Manifests match the tag
@@ -38,7 +44,7 @@ jobs:
       # A tag is pushed next to the main commit, so CI may still be running. Wait for it.
       - name: CI passed for this commit
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           run_id=''
           for _ in $(seq 1 24); do
@@ -53,43 +59,43 @@ jobs:
           gh run watch "$run_id" --exit-status --interval 15
 
   notes:
+    name: Draft release notes
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      contents: write
+      contents: write # gh release create/edit needs it
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Install cocogitto
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(gh api repos/cocogitto/cocogitto/releases/latest --jq .tag_name)"
+          curl -fsSL "https://github.com/cocogitto/cocogitto/releases/download/${version}/cocogitto-${version}-x86_64-unknown-linux-musl.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin --strip-components=1 x86_64-unknown-linux-musl/cog
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: just
+      - name: Generate release notes
+        run: just changelog "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
 
       # Create the draft once so the matrix legs only upload assets and never race on the body.
-      - name: Generate release notes
-        uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a
-        with:
-          command: changelog
-          args: --at ${{ github.ref_name }}
-
-      # cog rewrites the whole changelog; the release body wants only this version's section.
-      - name: Extract this version's notes
-        run: |
-          awk -v header="## $GITHUB_REF_NAME " '
-            index($0, header) == 1 { keep = 1 }
-            keep && /^## v[0-9]/ && index($0, header) != 1 { exit }
-            keep
-          ' CHANGELOG.md > notes.md
-
       - name: Create draft release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file notes.md CHANGELOG.md
+            gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" CHANGELOG.md
           fi
 
   publish:
+    name: Publish (${{ matrix.os }})
     needs: [verify, notes]
     strategy:
       fail-fast: false
@@ -100,30 +106,24 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    environment: release # signing secrets are scoped to this environment
     permissions:
-      contents: write
+      contents: write # gh release upload needs it
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Setup bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+          no-cache: true
 
-      - name: Cache node_modules
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
-          path: node_modules
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}-v1
-          restore-keys: |
-            ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}-
-            ${{ runner.os }}-bun-
-
-      - name: Cache Rust
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-        with:
-          workspaces: "./src-tauri -> target"
+          workspaces: src-tauri -> target
+          lookup-only: true
 
       - name: Install system dependencies (Linux)
         if: matrix.os == 'ubuntu-latest'
@@ -131,7 +131,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
+            libayatana-appindicator3-dev \
             librsvg2-dev \
             patchelf \
             libssl-dev \
@@ -144,7 +144,7 @@ jobs:
       - name: Build and upload
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
@@ -159,7 +159,7 @@ jobs:
           mkdir -p .pkg
           cp PKGBUILD .pkg/
           docker run --rm \
-            -v "${{ github.workspace }}:/workspace" \
+            -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace/.pkg \
             archlinux:base-devel \
             bash -c "
@@ -171,23 +171,22 @@ jobs:
 
       - name: Upload Arch package
         if: matrix.os == 'ubuntu-latest'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
-        with:
-          draft: true
-          files: .pkg/*.pkg.tar.zst
-          fail_on_unmatched_files: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" .pkg/*.pkg.tar.zst --clobber
 
   finalize:
+    name: Publish draft
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: write # gh release download/upload needs it
+      id-token: write # attest-build-provenance OIDC needs it
+      attestations: write # attest-build-provenance needs it
     # No checkout here; GH_REPO gives `gh` the repository to target.
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Download draft assets

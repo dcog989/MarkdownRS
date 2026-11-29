@@ -11,8 +11,7 @@ tag_prefix = "v"
 # aborts the bump instead of rejecting the post-bump push and stranding a tag.
 pre_bump_hooks = [
   "cog check --from-latest-tag",
-  "bun run check",
-  "bun run test",
+  "just check",
   "bash scripts/sync_version.sh {{version}}",
 ]
 

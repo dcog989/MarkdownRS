@@ -2,7 +2,7 @@ pre-commit:
   parallel: true
   jobs:
     - name: biome
-      glob: "*.{js,ts,svelte,json,css}"
+      glob: "*.{js,ts,svelte,json,css,html}"
       run: just format-staged {staged_files}
       stage_fixed: true
 
@@ -10,6 +10,9 @@ pre-commit:
       glob: "*.rs"
       run: just format-rust-staged {staged_files}
       stage_fixed: true
+
+    - name: typos
+      run: just lint-typos-staged {staged_files}
 
 pre-push:
   parallel: true
