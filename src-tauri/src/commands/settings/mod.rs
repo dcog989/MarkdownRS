@@ -1,5 +1,6 @@
 pub mod app_info;
 pub mod io;
+pub mod system_info;
 pub mod themes;
 
 pub use app_info::AppInfo;

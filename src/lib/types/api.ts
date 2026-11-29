@@ -9,7 +9,6 @@ export interface AppInfo {
   config_path: string;
   cache_path: string;
   logs_path: string;
-  log_file_path: string;
   os_platform: string;
   can_self_update: boolean;
 }
@@ -180,6 +179,10 @@ export interface BackendCommands {
   get_app_info: {
     args: Record<string, never>;
     return: AppInfo;
+  };
+  get_system_info: {
+    args: Record<string, never>;
+    return: string;
   };
 
   // Dictionary / Spellcheck

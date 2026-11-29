@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use tauri::Manager;
 
 const LOGS_DIR: &str = "Logs";
-const LOG_FILE_NAME: &str = "markdownrs.log";
 
 fn path_or_default(result: Result<PathBuf, impl std::fmt::Debug>, f: impl FnOnce(PathBuf) -> String) -> String {
     result.map(f).unwrap_or_default()
@@ -18,7 +17,6 @@ pub struct AppInfo {
     pub config_path: String,
     pub cache_path: String,
     pub logs_path: String,
-    pub log_file_path: String,
     pub os_platform: String,
     pub can_self_update: bool,
 }
@@ -33,9 +31,6 @@ pub fn collect(app_handle: &tauri::AppHandle) -> AppInfo {
     let cache_path = path_or_default(path.app_cache_dir(), |p| p.to_string_lossy().to_string());
     let logs_path = path_or_default(path.app_local_data_dir(), |p| {
         p.join(LOGS_DIR).to_string_lossy().to_string()
-    });
-    let log_file_path = path_or_default(path.app_local_data_dir(), |p| {
-        p.join(LOGS_DIR).join(LOG_FILE_NAME).to_string_lossy().to_string()
     });
 
     let os_platform = if cfg!(target_os = "windows") {
@@ -63,7 +58,6 @@ pub fn collect(app_handle: &tauri::AppHandle) -> AppInfo {
         config_path,
         cache_path,
         logs_path,
-        log_file_path,
         os_platform,
         can_self_update,
     }

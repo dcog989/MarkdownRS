@@ -92,6 +92,7 @@ fn main() {
             commands::directory::list_directory,
             commands::directory::get_directory_mtime,
             commands::settings::get_app_info,
+            commands::settings::system_info::get_system_info,
             commands::logging::log_frontend,
             commands::opener::open_external_url,
             #[cfg(feature = "spellcheck")]

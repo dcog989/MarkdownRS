@@ -86,9 +86,6 @@ const DEFAULT_CONFIG = {
 
     // State restoration
     RESTORE_STATE_DELAY_MS: 100, // Delay before marking restoration complete (EditorView)
-
-    // Update status auto-hide
-    UPDATE_STATUS_HIDE_MS: 3000, // Auto-hide update status message (AboutModal)
   },
 
   // UI Appearance
