@@ -1,5 +1,4 @@
 <script lang="ts">
-import { open } from "@tauri-apps/plugin-dialog";
 import Bookmark from "lucide-svelte/icons/bookmark";
 import Pen from "lucide-svelte/icons/pen";
 import Plus from "lucide-svelte/icons/plus";
@@ -7,6 +6,7 @@ import Trash2 from "lucide-svelte/icons/trash-2";
 import { slide } from "svelte/transition";
 import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
+import { openDialog } from "$lib/commands/dialog";
 import Input from "$lib/components/ui/Input.svelte";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
@@ -175,8 +175,7 @@ function startAdd() {
 
 async function handleBrowse() {
   try {
-    const selected = await open({
-      multiple: false,
+    const selected = await openDialog({
       filters: [{ name: $_("bookmarks.markdownFilter"), extensions: ["md", "markdown", "txt"] }],
     });
     if (selected && typeof selected === "string") {

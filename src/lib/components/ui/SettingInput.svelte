@@ -1,11 +1,11 @@
 <script lang="ts">
-import { open } from "@tauri-apps/plugin-dialog";
 import Check from "lucide-svelte/icons/check";
 import ChevronDown from "lucide-svelte/icons/chevron-down";
 import ChevronUp from "lucide-svelte/icons/chevron-up";
 import { tick } from "svelte";
 import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
+import { openDialog } from "$lib/commands/dialog";
 import { appContext } from "$lib/stores/state.svelte";
 import { MARKDOWN_EXTENSIONS } from "$lib/utils/fileValidation";
 import type { SettingDef } from "$lib/utils/settingsDefinitions";
@@ -260,8 +260,7 @@ $effect(() => {
           type="button"
           class="btn-base btn-sm btn-primary whitespace-nowrap"
           onclick={async () => {
-            const selected = await open({
-              multiple: false,
+            const selected = await openDialog({
               filters: [{ name: $_("fileOps.markdownFilter"), extensions: MARKDOWN_EXTENSIONS }],
             });
             if (selected && typeof selected === "string") {

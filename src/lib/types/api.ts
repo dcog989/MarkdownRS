@@ -148,6 +148,10 @@ export interface BackendCommands {
     args: { path: string };
     return: boolean;
   };
+  open_dialog: {
+    args: { title: string; filters?: { name: string; extensions: string[] }[] };
+    return: string | null;
+  };
   add_to_file_history: {
     args: { path: string; lastOpened: string };
     return: undefined;

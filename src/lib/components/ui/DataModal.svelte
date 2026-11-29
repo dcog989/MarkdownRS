@@ -1,10 +1,11 @@
 <script lang="ts">
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { save } from "@tauri-apps/plugin-dialog";
 import ArrowLeft from "lucide-svelte/icons/arrow-left";
 import Database from "lucide-svelte/icons/database";
 import X from "lucide-svelte/icons/x";
 import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
+import { openDialog } from "$lib/commands/dialog";
 import Modal from "$lib/components/ui/Modal.svelte";
 import { loadBookmarks, pruneBookmarks } from "$lib/stores/bookmarkStore.svelte";
 import { confirmDialog } from "$lib/stores/dialogStore.svelte";
@@ -49,8 +50,7 @@ async function importBookmarks() {
   if (busy) return;
   busy = true;
   try {
-    const selected = await open({
-      multiple: false,
+    const selected = await openDialog({
       filters: [{ name: $_("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!selected) return;
@@ -92,8 +92,7 @@ async function importFileHistory() {
   if (busy) return;
   busy = true;
   try {
-    const selected = await open({
-      multiple: false,
+    const selected = await openDialog({
       filters: [{ name: $_("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!selected) return;

@@ -95,6 +95,7 @@ fn main() {
             commands::settings::system_info::get_system_info,
             commands::logging::log_frontend,
             commands::opener::open_external_url,
+            commands::dialog::open_dialog,
             #[cfg(feature = "spellcheck")]
             commands::spellcheck::add_words_to_dictionary,
             #[cfg(feature = "spellcheck")]

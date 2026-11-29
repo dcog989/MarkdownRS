@@ -1,5 +1,6 @@
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { save } from "@tauri-apps/plugin-dialog";
 import { openPath } from "@tauri-apps/plugin-opener";
+import { openDialog } from "$lib/commands/dialog";
 import { translate } from "$lib/i18n";
 import {
   hasFileChanged,
@@ -46,8 +47,7 @@ export async function openFile(path?: string): Promise<void> {
 
   try {
     if (!targetPath) {
-      const selected = await open({
-        multiple: false,
+      const selected = await openDialog({
         filters: [
           { name: translate("fileOps.textFilter"), extensions: SUPPORTED_TEXT_EXTENSIONS },
           { name: translate("fileOps.allFiles"), extensions: ["*"] },
