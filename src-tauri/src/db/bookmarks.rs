@@ -16,18 +16,6 @@ pub struct Bookmark {
 const UPSERT_SQL: &str = "INSERT OR REPLACE INTO bookmarks (id, path, title, tags, created, last_accessed)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
 
-fn bind_bookmark(bookmark: &Bookmark) -> Result<[Box<dyn rusqlite::types::ToSql + '_>; 6]> {
-    let tags_json = serde_json::to_string(&bookmark.tags)?;
-    Ok([
-        Box::new(&bookmark.id) as Box<dyn rusqlite::types::ToSql>,
-        Box::new(&bookmark.path),
-        Box::new(&bookmark.title),
-        Box::new(tags_json),
-        Box::new(&bookmark.created),
-        Box::new(&bookmark.last_accessed),
-    ])
-}
-
 pub struct BookmarkStore {
     conn: Arc<Mutex<rusqlite::Connection>>,
 }
@@ -38,9 +26,19 @@ impl BookmarkStore {
     }
 
     pub fn add_bookmark(&self, bookmark: &Bookmark) -> Result<()> {
+        let tags_json = serde_json::to_string(&bookmark.tags)?;
         let conn = lock_conn!(self);
-        let params = bind_bookmark(bookmark)?;
-        conn.execute(UPSERT_SQL, params)?;
+        conn.execute(
+            UPSERT_SQL,
+            params![
+                &bookmark.id,
+                &bookmark.path,
+                &bookmark.title,
+                &tags_json,
+                &bookmark.created,
+                &bookmark.last_accessed,
+            ],
+        )?;
         Ok(())
     }
 
@@ -99,8 +97,15 @@ impl BookmarkStore {
         {
             let mut stmt = tx.prepare_cached(UPSERT_SQL)?;
             for bookmark in bookmarks {
-                let params = bind_bookmark(bookmark)?;
-                written += stmt.execute(params)?;
+                let tags_json = serde_json::to_string(&bookmark.tags)?;
+                written += stmt.execute(params![
+                    &bookmark.id,
+                    &bookmark.path,
+                    &bookmark.title,
+                    &tags_json,
+                    &bookmark.created,
+                    &bookmark.last_accessed,
+                ])?;
             }
         }
         tx.commit()?;

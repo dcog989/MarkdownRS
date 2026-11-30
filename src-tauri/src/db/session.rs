@@ -178,16 +178,16 @@ fn save_tabs(tx: &rusqlite::Transaction, tabs: &[TabState], table_name: &str) ->
         return Ok(());
     }
 
-    let placeholders = (1..=tabs.len())
-        .map(|i| format!("?{}", i))
-        .collect::<Vec<_>>()
-        .join(",");
-    let delete_sql = format!("DELETE FROM {} WHERE id NOT IN ({})", table_name, placeholders);
-    let mut delete_stmt = tx.prepare(&delete_sql)?;
-    let ids: Vec<&dyn rusqlite::types::ToSql> = tabs.iter().map(|t| &t.id as &dyn rusqlite::types::ToSql).collect();
-    delete_stmt.execute(ids.as_slice())?;
+    // One parameter for the whole id list, so the delete stays a single cached
+    // statement no matter how many tabs are open.
+    let ids_json = serde_json::to_string(&tabs.iter().map(|t| &t.id).collect::<Vec<_>>())?;
+    let delete_sql = format!(
+        "DELETE FROM {} WHERE id NOT IN (SELECT value FROM json_each(?1))",
+        table_name
+    );
+    tx.prepare_cached(&delete_sql)?.execute([&ids_json])?;
 
-    let insert_placeholders = (1..=schema::TAB_COLUMNS.len())
+    let placeholders = (1..=schema::TAB_COLUMNS.len())
         .map(|i| format!("?{}", i))
         .collect::<Vec<_>>()
         .join(", ");
@@ -212,7 +212,7 @@ fn save_tabs(tx: &rusqlite::Transaction, tabs: &[TabState], table_name: &str) ->
             {}",
         table_name,
         schema::tab_columns_sql(),
-        insert_placeholders,
+        placeholders,
         update_assignments
     );
     let mut upsert_stmt = tx.prepare_cached(&upsert_sql)?;

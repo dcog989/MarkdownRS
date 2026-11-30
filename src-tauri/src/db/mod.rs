@@ -1,5 +1,4 @@
 use crate::utils::MutexExt;
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -20,11 +19,6 @@ pub use bookmarks::{Bookmark, BookmarkStore};
 pub use database::Database;
 pub use file_history::FileHistoryStore;
 pub use session::{SessionData, SessionStore, TabData, TabState};
-
-/// Ids deleted per `DELETE … IN (…)` statement. SQLite rejects more than 32766
-/// bound parameters per statement, so a large orphan set must be deleted in
-/// batches or the cleanup fails outright.
-const DELETE_BATCH_SIZE: usize = 500;
 
 /// Removes rows whose `path` column no longer exists on disk.
 /// `id_column` is the column used to identify rows for deletion (e.g. `id` or `path`).
@@ -50,20 +44,38 @@ fn delete_orphans(
     dry_run: bool,
     only: Option<&[String]>,
 ) -> anyhow::Result<Vec<String>> {
+    fn pair(row: &rusqlite::Row<'_>) -> rusqlite::Result<(String, String)> {
+        Ok((row.get(0)?, row.get(1)?))
+    }
+
+    // Filter in SQL so the confirm pass stats only the paths the user agreed
+    // to, not every row again.
+    let only_json = only.map(serde_json::to_string).transpose()?;
+
     let entries: Vec<(String, String)> = {
         let conn = conn.lock_or_recover();
-        let select_sql = format!("SELECT {}, path FROM {}", id_column, table_name);
-        let mut stmt = conn.prepare(&select_sql)?;
-        stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<rusqlite::Result<Vec<(String, String)>>>()?
+        let sql = if only_json.is_some() {
+            format!(
+                "SELECT {id_column}, path FROM {table_name}
+                 WHERE path IN (SELECT value FROM json_each(?1))"
+            )
+        } else {
+            format!("SELECT {id_column}, path FROM {table_name}")
+        };
+        let mut stmt = conn.prepare(&sql)?;
+        match &only_json {
+            Some(json) => stmt
+                .query_map([json], pair)?
+                .collect::<rusqlite::Result<Vec<(String, String)>>>()?,
+            None => stmt
+                .query_map([], pair)?
+                .collect::<rusqlite::Result<Vec<(String, String)>>>()?,
+        }
     };
-
-    let allowed: Option<HashSet<&str>> = only.map(|paths| paths.iter().map(String::as_str).collect());
 
     let dead: Vec<(String, String)> = entries
         .into_iter()
         .filter(|(_, path)| is_missing(Path::new(path)))
-        .filter(|(_, path)| allowed.as_ref().is_none_or(|allowed| allowed.contains(path.as_str())))
         .collect();
 
     if dead.is_empty() {
@@ -73,17 +85,12 @@ fn delete_orphans(
         return Ok(dead.into_iter().map(|(_, path)| path).collect());
     }
 
+    // One parameter for the whole id list, so no batch size or bound-parameter
+    // ceiling applies; the single statement is also all-or-nothing.
+    let ids_json = serde_json::to_string(&dead.iter().map(|(id, _)| id).collect::<Vec<_>>())?;
     let conn = conn.lock_or_recover();
-    for batch in dead.chunks(DELETE_BATCH_SIZE) {
-        let placeholders = (1..=batch.len())
-            .map(|i| format!("?{}", i))
-            .collect::<Vec<_>>()
-            .join(",");
-        let sql = format!("DELETE FROM {} WHERE {} IN ({})", table_name, id_column, placeholders);
-        let params: Vec<&dyn rusqlite::types::ToSql> =
-            batch.iter().map(|(id, _)| id as &dyn rusqlite::types::ToSql).collect();
-        conn.execute(&sql, params.as_slice())?;
-    }
+    let sql = format!("DELETE FROM {table_name} WHERE {id_column} IN (SELECT value FROM json_each(?1))");
+    conn.execute(&sql, [&ids_json])?;
 
     Ok(dead.into_iter().map(|(_, path)| path).collect())
 }
@@ -224,26 +231,6 @@ mod tests {
             deleted
         );
         assert_eq!(db.bookmarks().get_all_bookmarks().unwrap().len(), 1);
-        fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn deletes_orphans_that_span_more_than_one_delete_batch() {
-        let dir = make_temp_dir("orphans-batches");
-        let db = Database::new(dir.join("db.sqlite")).unwrap();
-        let total = DELETE_BATCH_SIZE + 1;
-
-        for i in 0..total {
-            let path = dir.join(format!("gone-{i}.md"));
-            db.bookmarks()
-                .add_bookmark(&bookmark(&format!("gone-{i}"), &path.to_string_lossy()))
-                .unwrap();
-        }
-
-        let deleted = db.bookmarks().delete_orphan_bookmarks(false, None).unwrap();
-
-        assert_eq!(deleted.len(), total);
-        assert!(db.bookmarks().get_all_bookmarks().unwrap().is_empty());
         fs::remove_dir_all(&dir).unwrap();
     }
 }
