@@ -8,7 +8,7 @@ apply() {
   shift
   local tmp
   tmp="$(mktemp)"
-  sed "$@" "$file" > "$tmp"
+  sed "$@" "$file" >"$tmp"
   if cmp -s "$file" "$tmp"; then
     # Re-running for the version already in the file leaves it unchanged; that is not an error.
     if grep -qF "$version" "$tmp"; then

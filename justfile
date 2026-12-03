@@ -13,6 +13,8 @@
 # - Edit this header in `~/Projects/.scaffold/template/justfile.jinja` first, then the repos.
 # --- end just conventions -----------------------------------------------------------
 
+import? 'format.just'
+
 #----------------------------------------------------------------------
 # Verify the project: lint, format check, tests, build and workflows.
 default: check
@@ -80,7 +82,7 @@ doctor:
     #!/bin/sh
     set -u
     missing=0
-    for tool in git cog actionlint zizmor bun cargo typos; do
+    for tool in git cog actionlint zizmor bun cargo typos shfmt taplo yamlfmt; do
         if command -v "$tool" >/dev/null 2>&1; then
             printf 'ok      %s\n' "$tool"
         else
@@ -92,14 +94,14 @@ doctor:
 
 #----------------------------------------------------------------------
 # Rewrite frontend and Rust formatting.
-format:
+format: format-config
     bunx biome check --write .
     cargo clippy --manifest-path src-tauri/Cargo.toml --fix --allow-dirty --all-targets --all-features
     cargo fmt --manifest-path src-tauri/Cargo.toml
 
 #----------------------------------------------------------------------
 # Fail if anything needs formatting.
-format-check:
+format-check: format-config-check
     bunx biome format .
     cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 
