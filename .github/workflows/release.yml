@@ -35,11 +35,16 @@ jobs:
             exit 1
           fi
 
-      # sync_version.sh is idempotent: any diff means a manifest disagrees with the tag.
-      - name: Manifests match the tag
+      - name: Check the tag matches the project version
         run: |
-          bash scripts/sync_version.sh "${GITHUB_REF_NAME#v}"
-          git diff --exit-code -- package.json src-tauri/Cargo.toml src-tauri/Cargo.lock PKGBUILD
+          version="$(grep -m1 -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' package.json | sed -E 's/.*"([^"]*)"$/\1/')"
+          grep -q "^version = \"${version}\"" src-tauri/Cargo.toml
+          grep -A1 '^name = "markdownrs"$' src-tauri/Cargo.lock | grep -qx "version = \"${version}\""
+          grep -q "^pkgver=${version}$" PKGBUILD
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match the project version v${version}: run 'cog bump'" >&2
+            exit 1
+          fi
 
       # A tag is pushed next to the main commit, so CI may still be running. Wait for it.
       - name: CI passed for this commit
