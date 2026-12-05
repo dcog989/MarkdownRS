@@ -1,5 +1,5 @@
 pkgname=MarkdownRS
-pkgver=1.71.1
+pkgver=1.72.0
 pkgrel=1
 pkgdesc="The only Markdown editor you need."
 arch=('x86_64')

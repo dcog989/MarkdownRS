@@ -3,6 +3,38 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v1.72.0 - 2026-12-05
+#### Features
+- (**about**) refine about layout, add system info copy - (8cb7be3) - dcog989
+#### Bug Fixes
+- (**dialog**) parent open dialogs to the main window - (2a74aec) - dcog989
+- (**scripts**) mark sync_version.sh executable - (e3d7dd1) - dcog989
+- (**taplo**) exclude generated TOML in nested directories - (8cfedde) - dcog989
+#### Continuous Integration
+- (**release**) check the tag against the manifest - (6ba0e63) - dcog989
+- (**release**) extract notes from the committed CHANGELOG - (4bf9e0c) - dcog989
+- disable setup-go module cache - (e7d9abe) - dcog989
+- remove cargo+bun from dependabot - (d3aea9f) - dcog989
+- align GitHub Actions and justfile with scaffold conventions - (86bb8f0) - dcog989
+- put only the tagged version's notes in the release body - (be81e98) - dcog989
+- give the release finalize job a repo context - (a6c9193) - dcog989
+#### Refactoring
+- (**db**) route id lists through json_each - (008b482) - dcog989
+#### Miscellaneous Chores
+- (**cog**) add the cog.toml header - (c86aebc) - dcog989
+- (**cog**) adopt the minimal cog.toml format - (c16d6bc) - dcog989
+- (**deps**) set dependabot commit prefix - (575f86c) - dcog989
+- (**deps**) upgrade Tauri to 2.13 and switch dialogs to xdg-portal - (48fc93f) - dcog989
+- (**deps**) bump the actions group with 3 updates - (01859cd) - dependabot[bot]
+- (**deps**) bump EmbarkStudios/cargo-deny-action - (3d3bdd1) - dependabot[bot]
+- (**deps**) bump the actions group across 1 directory with 2 updates - (b75f787) - dependabot[bot]
+- updates - (0940e3c) - dcog989
+- update packages, crates - (4af7dd6) - dcog989
+- sync formatter setup from scaffold - (0a00175) - dcog989
+- sync .gitignore from scaffold - (3ace449) - dcog989
+
+- - -
+
 ## v1.71.1 - 2026-11-27
 #### Bug Fixes
 - (**build**) optimised compile - (42a65d6) - dcog989
