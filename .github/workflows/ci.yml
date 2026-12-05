@@ -35,12 +35,12 @@ jobs:
           fetch-depth: 0
 
       - name: Install just
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a
         with:
           tool: just
 
       - name: Install cocogitto
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a
         with:
           tool: cocogitto
 
@@ -94,7 +94,7 @@ jobs:
         run: just frontend-build
 
       - name: Check cargo-deny
-        uses: EmbarkStudios/cargo-deny-action@81891abc19297b21343b15ef67dc61e4aea74fda
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
         with:
           command: check
           log-level: warn
