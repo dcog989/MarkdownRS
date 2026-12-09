@@ -39,7 +39,10 @@ jobs:
         run: |
           version="$(grep -m1 -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' package.json | sed -E 's/.*"([^"]*)"$/\1/')"
           grep -q "^version = \"${version}\"" src-tauri/Cargo.toml
-          grep -A1 '^name = "markdownrs"$' src-tauri/Cargo.lock | grep -qx "version = \"${version}\""
+          awk -v want="version = \"${version}\"" '
+            /^name = "markdownrs"$/ { getline; if ($0 == want) found = 1 }
+            END { exit !found }
+          ' src-tauri/Cargo.lock
           grep -q "^pkgver=${version}$" PKGBUILD
           if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
             echo "tag ${GITHUB_REF_NAME} does not match the project version v${version}: run 'cog bump'" >&2
