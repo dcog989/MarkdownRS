@@ -1,5 +1,10 @@
 # MarkdownRS
 
+> [!IMPORTANT]
+> This app has been rebranded to https://github.com/dcog989/Joto. There is no migration path so backup bookmarks, etc. before uninstalling MarkdownRS.
+
+---
+
 ![MarkdownRS logo](static/logo-48.svg) A feature-rich Markdown editor, focused on performance and minimal UI.
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE) [![GitHub Issues](https://img.shields.io/github/issues/dcog989/MarkdownRS.svg)](https://github.com/dcog989/MarkdownRS/issues) [![GitHub Stars](https://img.shields.io/github/stars/dcog989/MarkdownRS.svg)](https://github.com/dcog989/MarkdownRS/stargazers)
